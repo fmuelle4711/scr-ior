@@ -44,6 +44,12 @@
 #include "aiori.h"
 #include "utilities.h"
 #include "parse_options.h"
+// SCR
+#define ENABLE_SCR
+#ifdef ENABLE_SCR
+#include <scr.h>
+#endif
+
 
 enum {
         IOR_TIMER_OPEN_START,
@@ -201,6 +207,10 @@ int ior_main(int argc, char **argv)
 
     /* start the MPI code */
     MPI_CHECK(MPI_Init(&argc, &argv), "cannot initialize MPI");
+    // SCR
+#ifdef ENABLE_SCR
+    SCR_Init();
+#endif
 
     MPI_CHECK(MPI_Comm_rank(MPI_COMM_WORLD, &rank), "cannot get rank");
 
@@ -239,6 +249,10 @@ int ior_main(int argc, char **argv)
     /* display finish time */
     PrintTestEnds();
 
+    // SCR
+#ifdef ENABLE_SCR
+    SCR_Finalize();
+#endif
     MPI_CHECK(MPI_Finalize(), "cannot finalize MPI");
 
     DestroyTests(tests_head);
@@ -1140,6 +1154,12 @@ static void ProcessIterResults(IOR_test_t *test, double *timer, const int rep, c
     CheckForOutliers(params, timer, access);
   }
 
+// SCR
+#ifdef ENABLE_SCR
+  SCR_Complete_checkpoint(1);
+  //printf(" ***** SCR_COMPLETE_CHECKPOINT\n");
+#endif
+
   if(params->saveRankDetailsCSV){
     StoreRankInformation(test, timer, rep, access);
   }
@@ -1247,14 +1267,30 @@ static void TestIoSys(IOR_test_t *test)
                         }
                         DelaySecs(params->interTestDelay);
                         if (params->useExistingTestFile == FALSE) {
-                                RemoveFile(testFileName, params->filePerProc,
-                                           params);
+// SCR
+#ifndef ENABLE_SCR
+                                // SCR removing this operation because checkpoints under SCR control
+                                RemoveFile(testFileName, params->filePerProc, params);
+#endif
                         }
 
                         params->stoneWallingWearOutIterations = params_saved_wearout;
                         MPI_CHECK(MPI_Barrier(testComm), "barrier error");
                         params->open = WRITE;
                         timer[IOR_TIMER_OPEN_START] = GetTimeStamp();
+// SCR
+#ifdef ENABLE_SCR
+                        int flag;
+                        SCR_Need_checkpoint(&flag);
+                        if(flag){
+                            SCR_Start_checkpoint();
+                            //printf(" ***** SCR_START_CHECKPOINT\n");
+                        }
+                        char SCR_testFileName[SCR_MAX_FILENAME];
+                        strcpy(SCR_testFileName, testFileName);
+                        SCR_Route_file(testFileName, SCR_testFileName);
+                        //printf(" ***** SCR_ROUTE_FILE %s\n", SCR_testFileName);
+#endif
                         fd = backend->create(testFileName, IOR_WRONLY | IOR_CREAT | IOR_TRUNC, params->backend_options);
                         if(fd == NULL) FAIL("Cannot create file");
                         timer[IOR_TIMER_OPEN_STOP] = GetTimeStamp();
@@ -1415,6 +1451,9 @@ static void TestIoSys(IOR_test_t *test)
 
                 if (!params->keepFile
                     && !(params->errorFound && params->keepFileWithError)) {
+// SCR
+#ifndef ENABLE_SCR
+// SCR removing operation because checkpoint files under SCR control
                         double start, finish;
                         start = GetTimeStamp();
                         MPI_CHECK(MPI_Barrier(testComm), "barrier error");
@@ -1422,6 +1461,7 @@ static void TestIoSys(IOR_test_t *test)
                         MPI_CHECK(MPI_Barrier(testComm), "barrier error");
                         finish = GetTimeStamp();
                         PrintRemoveTiming(start, finish, rep);
+#endif
                 } else {
                         MPI_CHECK(MPI_Barrier(testComm), "barrier error");
                 }

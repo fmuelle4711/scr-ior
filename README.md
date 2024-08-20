@@ -11,8 +11,12 @@ or on Read the Docs.
    to generate the configure script.  Alternatively, download an
    [official IOR release][] which includes the configure script.
 
-1. Run `./configure`.  For a full list of configuration options, use
-   `./configure --help`.
+1. ~~Run `./configure`.  For a full list of configuration options, use
+   `./configure --help`.~~
+
+   Run:
+   - `export LD_LIBRARY_PATH=/g/g90/kambhampaty1/.local/scr-v3.1.0/install/lib:/g/g90/kambhampaty1/.local/scr-v3.1.0/install/lib64:$LD_LIBRARY_PATH`
+   - `./configure CFLAGS="-I/g/g90/kambhampaty1/.local/scr-v3.1.0/install/include" LDFLAGS="-L/g/g90/kambhampaty1/.local/scr-v3.1.0/install/lib64 -L/g/g90/kambhampaty1/.local/scr-v3.1.0/install/lib" LIBS="-lscr"`
 
 2. Run `make`
 
