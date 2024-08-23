@@ -48,6 +48,7 @@
 #define ENABLE_SCR
 #ifdef ENABLE_SCR
 #include <scr.h>
+double runStart = 0;
 #endif
 
 
@@ -1267,9 +1268,8 @@ static void TestIoSys(IOR_test_t *test)
                         }
                         DelaySecs(params->interTestDelay);
                         if (params->useExistingTestFile == FALSE) {
-// SCR
+// SCR: removing this operation because checkpoints under SCR control
 #ifndef ENABLE_SCR
-                                // SCR removing this operation because checkpoints under SCR control
                                 RemoveFile(testFileName, params->filePerProc, params);
 #endif
                         }
@@ -1282,7 +1282,7 @@ static void TestIoSys(IOR_test_t *test)
 #ifdef ENABLE_SCR
                         int flag;
                         SCR_Need_checkpoint(&flag);
-                        if(flag){
+                        if(true){
                             SCR_Start_checkpoint();
                             //printf(" ***** SCR_START_CHECKPOINT\n");
                         }
@@ -1422,6 +1422,19 @@ static void TestIoSys(IOR_test_t *test)
                         params->open = READ;
                         timer[IOR_TIMER_OPEN_START] = GetTimeStamp();
                         fd = backend->open(testFileName, IOR_RDONLY, params->backend_options);
+// SCR
+#ifdef ENABLE_SCR
+                        int flag;
+                        SCR_Need_checkpoint(&flag);
+                        if(true){
+                            SCR_Start_checkpoint();
+                            //printf(" ***** SCR_START_CHECKPOINT\n");
+                        }
+                        char SCR_testFileName[SCR_MAX_FILENAME];
+                        strcpy(SCR_testFileName, testFileName);
+                        SCR_Route_file(testFileName, SCR_testFileName);
+                        //printf(" ***** SCR_ROUTE_FILE %s\n", SCR_testFileName);
+#endif
                         if(fd == NULL) FAIL("Cannot open file");
                         timer[IOR_TIMER_OPEN_STOP] = GetTimeStamp();
                         if (params->intraTestBarriers)
@@ -1451,9 +1464,8 @@ static void TestIoSys(IOR_test_t *test)
 
                 if (!params->keepFile
                     && !(params->errorFound && params->keepFileWithError)) {
-// SCR
+// SCR: removing operation because checkpoint files under SCR control
 #ifndef ENABLE_SCR
-// SCR removing operation because checkpoint files under SCR control
                         double start, finish;
                         start = GetTimeStamp();
                         MPI_CHECK(MPI_Barrier(testComm), "barrier error");

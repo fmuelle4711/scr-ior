@@ -1045,8 +1045,8 @@ void DelaySecs(int delay){
   if (rank == 0 && delay > 0) {
     if (verbose >= VERBOSE_1)
             fprintf(out_logfile, "delaying %d seconds . . .\n", delay);
-    sleep(delay);
   }
+  sleep(delay);
 }
 
 
